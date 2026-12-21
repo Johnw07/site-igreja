@@ -1,0 +1,16 @@
+# Dependências e build
+node_modules/
+.next/
+out/
+
+# Variáveis de ambiente (nunca subir segredos!)
+.env
+.env*.local
+
+# Logs e sistema
+*.log
+.DS_Store
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
