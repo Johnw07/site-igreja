@@ -38,7 +38,11 @@ export default function Header() {
     };
   }, [aberto, fechar]);
 
+  // O backdrop e o drawer ficam FORA do <header>: o backdrop-blur do header
+  // (backdrop-filter) cria um containing block para descendentes fixed, o que
+  // prendia o drawer à caixa do header e o menu não aparecia.
   return (
+    <>
     <header className="fixed inset-x-0 top-0 z-50 border-b border-sky-100 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <a href="#inicio" className="flex items-center gap-3" onClick={() => fechar()}>
@@ -104,6 +108,7 @@ export default function Header() {
           />
         </button>
       </div>
+    </header>
 
       {/* Fundo escurecido atrás do drawer (mobile) */}
       <div
@@ -119,7 +124,7 @@ export default function Header() {
         ref={painelRef}
         id="menu-mobile"
         inert={!aberto}
-        className={`fixed inset-y-0 right-0 top-[69px] z-50 flex w-[85%] max-w-sm flex-col overflow-y-auto border-l border-sky-100 bg-white shadow-2xl shadow-sky-950/20 transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed inset-y-0 right-0 top-[69px] z-[45] flex w-[85%] max-w-sm flex-col overflow-y-auto border-l border-sky-100 bg-white shadow-2xl shadow-sky-950/20 transition-transform duration-300 ease-out lg:hidden ${
           aberto ? "translate-x-0" : "translate-x-full"
         }`}
       >
@@ -151,6 +156,6 @@ export default function Header() {
           </p>
         </nav>
       </div>
-    </header>
+    </>
   );
 }
