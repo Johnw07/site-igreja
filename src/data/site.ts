@@ -103,6 +103,38 @@ export const contato: {
   facebook: null,
 };
 
+/**
+ * WhatsApp pessoal da tia e do tio — pedidos de oração.
+ *
+ * Depois que o visitante envia um pedido pelo formulário, o site
+ * mostra botões "Enviar também pelo WhatsApp" que abrem o
+ * WhatsApp do visitante com a mensagem já preenchida, pronta
+ * para ele apertar "enviar" (grátis, sem API). O pedido só vai
+ * para o WhatsApp se o visitante clicar — nada é enviado
+ * automaticamente. Envio 100% automático exigiria a WhatsApp
+ * Business API oficial (Meta/Twilio), com custo e aprovação:
+ * evolução futura, documentada no README.
+ *
+ * Para ativar, preencha os números SÓ com dígitos, com DDI (55)
+ * e DDD. EXEMPLO FICTÍCIO (não é um número real):
+ *   whatsappTia: "5521999999999"
+ *
+ * Enquanto estiverem `null`, nenhum botão aparece e a
+ * experiência do visitante não muda. Os rótulos dos botões
+ * também são editáveis aqui.
+ */
+export const whatsappOracao: {
+  whatsappTia: string | null;
+  whatsappTio: string | null;
+  rotuloTia: string;
+  rotuloTio: string;
+} = {
+  whatsappTia: null,
+  whatsappTio: null,
+  rotuloTia: "Enviar também pelo WhatsApp",
+  rotuloTio: "Enviar também pelo WhatsApp",
+};
+
 export const navegacao = [
   { rotulo: "Início", href: "#inicio" },
   { rotulo: "Cultos", href: "#cultos" },

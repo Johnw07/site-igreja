@@ -1,13 +1,42 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { whatsappOracao } from "@/data/site";
 
 type Estado = "idle" | "enviando" | "sucesso" | "erro";
+
+/**
+ * Monta o link wa.me com a mensagem do pedido já preenchida.
+ * O pedido só é enviado se o visitante clicar no botão e
+ * apertar "enviar" no WhatsApp dele — nada é automático.
+ */
+function linkWhatsApp(
+  numero: string,
+  nome: string,
+  pedido: string,
+  contatoPastoral: boolean,
+): string {
+  const linhas = [
+    "Olá! Enviei um pedido de oração pelo site do Ministério Boas Novas e gostaria de compartilhar aqui também. 🙏",
+    "",
+    pedido.trim(),
+  ];
+  if (nome.trim()) linhas.push("", `— ${nome.trim()}`);
+  if (contatoPastoral) {
+    linhas.push(
+      "",
+      "Também marquei no site que gostaria de receber uma visita ou contato pastoral.",
+    );
+  }
+  const texto = encodeURIComponent(linhas.join("\n"));
+  return `https://wa.me/${numero}?text=${texto}`;
+}
 
 export default function PrayerForm() {
   const [nome, setNome] = useState("");
   const [pedido, setPedido] = useState("");
   const [contatoPastoral, setContatoPastoral] = useState(false);
+  const [website, setWebsite] = useState("");
   const [estado, setEstado] = useState<Estado>("idle");
   const [erroPedido, setErroPedido] = useState<string>("");
 
@@ -27,6 +56,7 @@ export default function PrayerForm() {
           nome: nome.trim() || null,
           pedido: pedido.trim(),
           contatoPastoral,
+          website,
         }),
       });
       if (!resposta.ok) throw new Error("Falha no envio");
@@ -37,6 +67,14 @@ export default function PrayerForm() {
   }
 
   if (estado === "sucesso") {
+    const botoesWhatsApp = [
+      { numero: whatsappOracao.whatsappTia, rotulo: whatsappOracao.rotuloTia },
+      { numero: whatsappOracao.whatsappTio, rotulo: whatsappOracao.rotuloTio },
+    ].filter(
+      (b): b is { numero: string; rotulo: string } =>
+        typeof b.numero === "string" && b.numero.trim() !== "",
+    );
+
     return (
       <div role="status" className="rounded-3xl bg-sky-50 p-8 text-center ring-1 ring-sky-100">
         <p className="text-2xl font-extrabold text-sky-950">Recebemos o seu pedido 🙏</p>
@@ -44,12 +82,37 @@ export default function PrayerForm() {
           Obrigado por compartilhar conosco. Nossa igreja terá alegria em
           interceder por você. Que Deus abençoe a sua vida e a sua família.
         </p>
+
+        {botoesWhatsApp.length > 0 && (
+          <div className="mt-6">
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
+              Se quiser, você também pode enviar o seu pedido direto pelo
+              WhatsApp. Ao tocar no botão, o WhatsApp abre com a mensagem
+              pronta — é só apertar enviar.
+            </p>
+            <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              {botoesWhatsApp.map((botao) => (
+                <a
+                  key={botao.numero}
+                  href={linkWhatsApp(botao.numero, nome, pedido, contatoPastoral)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-emerald-600 px-6 py-3 font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-700"
+                >
+                  {botao.rotulo}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => {
             setNome("");
             setPedido("");
             setContatoPastoral(false);
+            setWebsite("");
             setEstado("idle");
           }}
           className="mt-6 rounded-full border-2 border-sky-600 px-6 py-2.5 font-bold text-sky-700 transition hover:bg-sky-600 hover:text-white"
@@ -62,6 +125,19 @@ export default function PrayerForm() {
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-5">
+      <div aria-hidden="true" className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
+        <label htmlFor="website">Não preencha este campo</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
+      </div>
+
       <div>
         <label htmlFor="nome" className="mb-1.5 block font-bold text-sky-950">
           Seu nome <span className="font-medium text-slate-500">(opcional)</span>
