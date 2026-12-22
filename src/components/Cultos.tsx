@@ -26,14 +26,17 @@ function formatarHorario(culto: Culto): string {
  */
 let cacheMinuto = -1;
 let cacheValor = "";
+let cacheChave = "";
 
-function lerProximoCulto(): string {
+function lerProximoCulto(cultosAtuais: Culto[]): string {
   const agora = new Date();
   const minuto = Math.floor(agora.getTime() / 60000);
-  if (minuto === cacheMinuto) return cacheValor;
+  const chave = cultosAtuais.map((culto) => culto.id).join(",");
+  if (minuto === cacheMinuto && chave === cacheChave) return cacheValor;
   cacheMinuto = minuto;
+  cacheChave = chave;
 
-  const ordenados = cultos
+  const ordenados = cultosAtuais
     .map((culto) => ({ culto, data: proximaOcorrencia(culto, agora) }))
     .sort((a, b) => a.data.getTime() - b.data.getTime());
   const proximo = ordenados[0];
@@ -54,8 +57,12 @@ function assinarRelogio(avisar: () => void): () => void {
   return () => clearInterval(intervalo);
 }
 
-export default function Cultos() {
-  const proximo = useSyncExternalStore(assinarRelogio, lerProximoCulto, () => "");
+export default function Cultos({ cultos: listaCultos = cultos }: { cultos?: Culto[] }) {
+  const proximo = useSyncExternalStore(
+    assinarRelogio,
+    () => lerProximoCulto(listaCultos),
+    () => "",
+  );
   const [proximoId, rotuloProximo] = proximo ? proximo.split("|") : [null, ""];
 
   return (
@@ -66,7 +73,7 @@ export default function Cultos() {
         </p>
       )}
       <div className="grid gap-6 md:grid-cols-3">
-        {cultos.map((culto) => {
+        {listaCultos.map((culto) => {
           const ehProximo = culto.id === proximoId;
           return (
             <article

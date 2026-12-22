@@ -24,7 +24,13 @@ function assinarFonte(avisar: () => void): () => void {
   };
 }
 
-export default function Header() {
+export default function Header({
+  nome = site.nome,
+  subtitulo = site.subtitulo,
+}: {
+  nome?: string;
+  subtitulo?: string;
+}) {
   const [aberto, setAberto] = useState(false);
   const fonteGrande = useSyncExternalStore(assinarFonte, lerFonteGrande, () => false);
 
@@ -67,8 +73,8 @@ export default function Header() {
           <a href="#inicio" className="flex items-center gap-3" onClick={() => fechar()}>
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-700 text-white shadow-md shadow-sky-200"><Cruz /></span>
             <span className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-sky-950 sm:text-lg">{site.nome}</span>
-              <span className="block text-xs font-medium text-sky-700">{site.subtitulo}</span>
+              <span className="block text-base font-extrabold tracking-tight text-sky-950 sm:text-lg">{nome}</span>
+              <span className="block text-xs font-medium text-sky-700">{subtitulo}</span>
             </span>
           </a>
           <nav aria-label="Navegação principal" className="hidden items-center gap-0.5 xl:flex">
@@ -95,7 +101,7 @@ export default function Header() {
             <a key={item.href} href={item.href} onClick={() => fechar()} style={{ transitionDelay: aberto ? `${indice * 40}ms` : "0ms" }} className={`rounded-2xl px-4 py-3.5 text-lg font-bold text-sky-950 transition-all duration-300 hover:bg-sky-50 hover:text-sky-700 ${aberto ? "translate-x-0 opacity-100" : "translate-x-6 opacity-0"}`}>{item.rotulo}</a>
           ))}
           <a href="#contato" onClick={() => fechar()} className="mt-4 rounded-full bg-gradient-to-r from-sky-500 to-sky-700 px-5 py-4 text-center text-lg font-extrabold text-white shadow-lg shadow-sky-200 transition hover:brightness-110">Venha nos visitar</a>
-          <p className="mt-6 px-4 text-center text-sm leading-relaxed text-slate-500">{site.nome}<br />{site.subtitulo} • Portas abertas para você</p>
+          <p className="mt-6 px-4 text-center text-sm leading-relaxed text-slate-500">{nome}<br />{subtitulo} • Portas abertas para você</p>
         </nav>
       </div>
     </>

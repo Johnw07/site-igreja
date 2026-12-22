@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { site } from "@/data/site";
+import Pwa from "@/components/Pwa";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -13,6 +14,13 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Boas Novas",
+    statusBarStyle: "default",
+  },
+  icons: { apple: "/icons/180" },
   title: {
     default: `${site.nome} — ${site.subtitulo}`,
     template: `%s | ${site.nome}`,
@@ -39,12 +47,19 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#0284c7",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR" className={inter.variable}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        {children}
+        <Pwa />
+      </body>
     </html>
   );
 }

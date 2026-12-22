@@ -61,6 +61,42 @@ function garantirTabelas(sql: Sql): Promise<void> {
         )
       `;
       await sql`
+        CREATE TABLE IF NOT EXISTS events (
+          id BIGSERIAL PRIMARY KEY,
+          titulo TEXT NOT NULL,
+          descricao TEXT NOT NULL DEFAULT '',
+          data DATE NOT NULL,
+          hora_inicio TEXT NOT NULL,
+          hora_fim TEXT,
+          local TEXT,
+          recorrencia TEXT NOT NULL DEFAULT 'nenhuma'
+            CHECK (recorrencia IN ('nenhuma', 'semanal', 'mensal')),
+          dia_semana INTEGER,
+          semana_mes INTEGER,
+          ativo BOOLEAN NOT NULL DEFAULT TRUE,
+          criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+          atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS gallery_photos (
+          id BIGSERIAL PRIMARY KEY,
+          url TEXT NOT NULL,
+          pathname TEXT NOT NULL,
+          legenda TEXT NOT NULL DEFAULT '',
+          ordem INTEGER NOT NULL DEFAULT 0,
+          ativa BOOLEAN NOT NULL DEFAULT TRUE,
+          criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS settings (
+          chave TEXT PRIMARY KEY,
+          valor JSONB NOT NULL,
+          atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `;
+      await sql`
         CREATE TABLE IF NOT EXISTS testimonies (
           id BIGSERIAL PRIMARY KEY,
           nome TEXT,
@@ -272,4 +308,250 @@ export async function moderarTestemunho(
     RETURNING id
   `;
   return linhas.length > 0;
+}
+
+export type RecorrenciaEvento = "nenhuma" | "semanal" | "mensal";
+
+export type EventoPainel = {
+  id: number;
+  titulo: string;
+  descricao: string;
+  data: string;
+  horaInicio: string;
+  horaFim: string | null;
+  local: string | null;
+  recorrencia: RecorrenciaEvento;
+  diaSemana: number | null;
+  semanaMes: number | null;
+  ativo: boolean;
+};
+
+export type EventoEntrada = Omit<EventoPainel, "id">;
+
+function mapearEvento(l: Record<string, unknown>): EventoPainel {
+  return {
+    id: Number(l.id),
+    titulo: String(l.titulo),
+    descricao: String(l.descricao ?? ""),
+    data: String(l.data).slice(0, 10),
+    horaInicio: String(l.hora_inicio).slice(0, 5),
+    horaFim: l.hora_fim ? String(l.hora_fim).slice(0, 5) : null,
+    local: textoOuNull(l.local),
+    recorrencia: (["nenhuma", "semanal", "mensal"].includes(String(l.recorrencia))
+      ? String(l.recorrencia)
+      : "nenhuma") as RecorrenciaEvento,
+    diaSemana: l.dia_semana === null ? null : Number(l.dia_semana),
+    semanaMes: l.semana_mes === null ? null : Number(l.semana_mes),
+    ativo: l.ativo === true,
+  };
+}
+
+const COLUNAS_EVENTO =
+  "id, titulo, descricao, data::text AS data, hora_inicio, hora_fim, local, recorrencia, dia_semana, semana_mes, ativo";
+
+export async function listarEventosPublicos(): Promise<EventoPainel[]> {
+  const sql = conectar();
+  if (!sql) return [];
+  try {
+    await garantirTabelas(sql);
+    const linhas = await sql.query(
+      `SELECT ${COLUNAS_EVENTO} FROM events WHERE ativo = TRUE ORDER BY data ASC, hora_inicio ASC LIMIT 50`,
+    );
+    return linhas.map(mapearEvento);
+  } catch {
+    return [];
+  }
+}
+
+export async function listarEventosLideranca(): Promise<EventoPainel[]> {
+  const sql = conectar();
+  if (!sql) return [];
+  await garantirTabelas(sql);
+  const linhas = await sql.query(
+    `SELECT ${COLUNAS_EVENTO} FROM events ORDER BY data ASC, hora_inicio ASC LIMIT 200`,
+  );
+  return linhas.map(mapearEvento);
+}
+
+export async function criarEvento(
+  evento: EventoEntrada,
+): Promise<EventoPainel | null> {
+  const sql = conectar();
+  if (!sql) return null;
+  await garantirTabelas(sql);
+  const linhas = await sql.query(
+    `INSERT INTO events (titulo, descricao, data, hora_inicio, hora_fim, local, recorrencia, dia_semana, semana_mes, ativo)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     RETURNING ${COLUNAS_EVENTO}`,
+    [
+      evento.titulo,
+      evento.descricao,
+      evento.data,
+      evento.horaInicio,
+      evento.horaFim,
+      evento.local,
+      evento.recorrencia,
+      evento.diaSemana,
+      evento.semanaMes,
+      evento.ativo,
+    ],
+  );
+  return linhas[0] ? mapearEvento(linhas[0]) : null;
+}
+
+export async function atualizarEvento(
+  id: number,
+  evento: EventoEntrada,
+): Promise<boolean> {
+  const sql = conectar();
+  if (!sql) return false;
+  await garantirTabelas(sql);
+  const linhas = await sql.query(
+    `UPDATE events SET titulo=$1, descricao=$2, data=$3, hora_inicio=$4,
+       hora_fim=$5, local=$6, recorrencia=$7, dia_semana=$8, semana_mes=$9,
+       ativo=$10, atualizado_em=now()
+     WHERE id=$11 RETURNING id`,
+    [
+      evento.titulo,
+      evento.descricao,
+      evento.data,
+      evento.horaInicio,
+      evento.horaFim,
+      evento.local,
+      evento.recorrencia,
+      evento.diaSemana,
+      evento.semanaMes,
+      evento.ativo,
+      id,
+    ],
+  );
+  return linhas.length > 0;
+}
+
+export async function excluirEvento(id: number): Promise<boolean> {
+  const sql = conectar();
+  if (!sql) return false;
+  await garantirTabelas(sql);
+  const linhas = await sql`DELETE FROM events WHERE id = ${id} RETURNING id`;
+  return linhas.length > 0;
+}
+
+export type FotoPainel = {
+  id: number;
+  url: string;
+  pathname: string;
+  legenda: string;
+  ordem: number;
+  ativa: boolean;
+  criadoEm: string;
+};
+
+function mapearFoto(l: Record<string, unknown>): FotoPainel {
+  return {
+    id: Number(l.id),
+    url: String(l.url),
+    pathname: String(l.pathname),
+    legenda: String(l.legenda ?? ""),
+    ordem: Number(l.ordem ?? 0),
+    ativa: l.ativa === true,
+    criadoEm: dataIso(l.criado_em),
+  };
+}
+
+export async function listarFotosPublicas(): Promise<FotoPainel[]> {
+  const sql = conectar();
+  if (!sql) return [];
+  try {
+    await garantirTabelas(sql);
+    const linhas = await sql`
+      SELECT id, url, pathname, legenda, ordem, ativa, criado_em
+      FROM gallery_photos WHERE ativa = TRUE
+      ORDER BY ordem ASC, criado_em DESC LIMIT 60
+    `;
+    return linhas.map(mapearFoto);
+  } catch {
+    return [];
+  }
+}
+
+export async function listarFotosLideranca(): Promise<FotoPainel[]> {
+  const sql = conectar();
+  if (!sql) return [];
+  await garantirTabelas(sql);
+  const linhas = await sql`
+    SELECT id, url, pathname, legenda, ordem, ativa, criado_em
+    FROM gallery_photos ORDER BY ordem ASC, criado_em DESC LIMIT 200
+  `;
+  return linhas.map(mapearFoto);
+}
+
+export async function criarFoto(foto: {
+  url: string;
+  pathname: string;
+  legenda: string;
+  ordem: number;
+}): Promise<FotoPainel | null> {
+  const sql = conectar();
+  if (!sql) return null;
+  await garantirTabelas(sql);
+  const linhas = await sql`
+    INSERT INTO gallery_photos (url, pathname, legenda, ordem, ativa)
+    VALUES (${foto.url}, ${foto.pathname}, ${foto.legenda}, ${foto.ordem}, TRUE)
+    RETURNING id, url, pathname, legenda, ordem, ativa, criado_em
+  `;
+  return linhas[0] ? mapearFoto(linhas[0]) : null;
+}
+
+export async function atualizarFoto(
+  id: number,
+  dados: { legenda: string; ordem: number; ativa: boolean },
+): Promise<boolean> {
+  const sql = conectar();
+  if (!sql) return false;
+  await garantirTabelas(sql);
+  const linhas = await sql`
+    UPDATE gallery_photos
+    SET legenda = ${dados.legenda}, ordem = ${dados.ordem}, ativa = ${dados.ativa}
+    WHERE id = ${id} RETURNING id
+  `;
+  return linhas.length > 0;
+}
+
+export async function excluirFoto(id: number): Promise<string | null> {
+  const sql = conectar();
+  if (!sql) return null;
+  await garantirTabelas(sql);
+  const linhas = await sql`
+    DELETE FROM gallery_photos WHERE id = ${id} RETURNING pathname
+  `;
+  return linhas[0] ? String(linhas[0].pathname) : null;
+}
+
+export async function lerConfiguracoesSalvas(): Promise<unknown> {
+  const sql = conectar();
+  if (!sql) return null;
+  try {
+    await garantirTabelas(sql);
+    const linhas = await sql`
+      SELECT valor FROM settings WHERE chave = 'site' LIMIT 1
+    `;
+    return linhas[0]?.valor ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function salvarConfiguracoes(
+  valor: Record<string, unknown>,
+): Promise<boolean> {
+  const sql = conectar();
+  if (!sql) return false;
+  await garantirTabelas(sql);
+  await sql`
+    INSERT INTO settings (chave, valor, atualizado_em)
+    VALUES ('site', ${JSON.stringify(valor)}::jsonb, now())
+    ON CONFLICT (chave) DO UPDATE
+      SET valor = EXCLUDED.valor, atualizado_em = now()
+  `;
+  return true;
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { bancoConfigurado, salvarVisita } from "@/lib/db";
 import { criarRateLimit, erro, ipDaRequisicao, lerJson, textoOpcional, textoObrigatorio } from "@/lib/seguranca";
-import { cultos } from "@/data/site";
+import { lerConfiguracoes } from "@/lib/configuracoes";
 
 const LIMITE_CORPO_BYTES = 4_096;
 const rateLimit = criarRateLimit(5, 10 * 60 * 1_000);
@@ -26,9 +26,11 @@ export async function POST(request: Request) {
   const nome = textoObrigatorio(dados.nome, 2, 80);
   const whatsapp = normalizarWhatsAppBr(dados.whatsapp);
   const mensagem = textoOpcional(dados.mensagem, 500);
+  const config = await lerConfiguracoes();
   const cultoValido =
     typeof dados.culto === "string" &&
-    (dados.culto === "ainda-nao-sei" || cultos.some((c) => c.id === dados.culto));
+    (dados.culto === "ainda-nao-sei" ||
+      config.cultos.some((c) => c.id === dados.culto));
   if (nome === undefined || mensagem === undefined || !cultoValido) {
     return erro("Confira o seu nome e o culto escolhido.", 422);
   }

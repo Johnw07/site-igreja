@@ -14,13 +14,16 @@ function proximaOcorrencia(culto: Culto, agora: Date): Date {
 
 let cacheMinuto = -1;
 let cacheValor = "";
+let cacheChave = "";
 
-function lerConvite(): string {
+function lerConvite(cultosAtuais: Culto[], igreja: string): string {
   const agora = new Date();
   const minuto = Math.floor(agora.getTime() / 60000);
-  if (minuto === cacheMinuto) return cacheValor;
+  const chave = `${igreja}|${cultosAtuais.map((c) => c.id).join(",")}`;
+  if (minuto === cacheMinuto && chave === cacheChave) return cacheValor;
   cacheMinuto = minuto;
-  const proximo = cultos.map((culto) => ({ culto, data: proximaOcorrencia(culto, agora) })).sort((a, b) => a.data.getTime() - b.data.getTime())[0];
+  cacheChave = chave;
+  const proximo = cultosAtuais.map((culto) => ({ culto, data: proximaOcorrencia(culto, agora) })).sort((a, b) => a.data.getTime() - b.data.getTime())[0];
   if (!proximo) { cacheValor = ""; return cacheValor; }
   const h = String(proximo.culto.hora).padStart(2, "0");
   const m = String(proximo.culto.minuto).padStart(2, "0");
@@ -28,7 +31,7 @@ function lerConvite(): string {
     ? `hoje (${proximo.culto.dia.toLowerCase()}) às ${h}h${m}`
     : `${proximo.culto.dia.toLowerCase()} às ${h}h${m}`;
   cacheValor = [
-    `Oi! Quero te convidar para conhecer o ${site.nome} 🙏`,
+    `Oi! Quero te convidar para conhecer o ${igreja} 🙏`,
     `O próximo culto é ${quando} (${proximo.culto.titulo}).`,
     `Dá uma olhada no site: ${urlSite}`,
     "Será uma alegria te receber!",
@@ -41,11 +44,23 @@ function assinarRelogio(avisar: () => void): () => void {
   return () => clearInterval(intervalo);
 }
 
-export default function CompartilharWhatsApp({ rotulo = "Compartilhar no WhatsApp" }: { rotulo?: string }) {
-  const convite = useSyncExternalStore(assinarRelogio, lerConvite, () => "");
+export default function CompartilharWhatsApp({
+  rotulo = "Compartilhar no WhatsApp",
+  cultos: listaCultos = cultos,
+  nomeIgreja = site.nome,
+}: {
+  rotulo?: string;
+  cultos?: Culto[];
+  nomeIgreja?: string;
+}) {
+  const convite = useSyncExternalStore(
+    assinarRelogio,
+    () => lerConvite(listaCultos, nomeIgreja),
+    () => "",
+  );
   const href = convite
     ? `https://wa.me/?text=${encodeURIComponent(convite)}`
-    : `https://wa.me/?text=${encodeURIComponent(`Oi! Quero te convidar para conhecer o ${site.nome} 🙏 Dá uma olhada: ${urlSite}`)}`;
+    : `https://wa.me/?text=${encodeURIComponent(`Oi! Quero te convidar para conhecer o ${nomeIgreja} 🙏 Dá uma olhada: ${urlSite}`)}`;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 font-extrabold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-700">
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">

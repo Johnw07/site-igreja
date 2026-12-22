@@ -1,14 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { whatsappOracao } from "@/data/site";
 import Honeypot from "@/components/Honeypot";
+import { site } from "@/data/site";
 
 type Estado = "idle" | "enviando" | "sucesso" | "erro";
 
-function linkWhatsApp(numero: string, nome: string, pedido: string, contatoPastoral: boolean): string {
+function linkWhatsApp(
+  numero: string,
+  nome: string,
+  pedido: string,
+  contatoPastoral: boolean,
+  nomeIgreja: string,
+): string {
   const linhas = [
-    "Olá! Enviei um pedido de oração pelo site do Ministério Boas Novas e gostaria de compartilhar aqui também. 🙏",
+    `Olá! Enviei um pedido de oração pelo site do ${nomeIgreja} e gostaria de compartilhar aqui também. 🙏`,
     "",
     pedido.trim(),
   ];
@@ -17,7 +23,19 @@ function linkWhatsApp(numero: string, nome: string, pedido: string, contatoPasto
   return `https://wa.me/${numero}?text=${encodeURIComponent(linhas.join("\n"))}`;
 }
 
-export default function PrayerForm() {
+export default function PrayerForm({
+  whatsappTia = null,
+  whatsappTio = null,
+  rotuloTia = "Enviar também pelo WhatsApp",
+  rotuloTio = "Enviar também pelo WhatsApp",
+  nomeIgreja = site.nome,
+}: {
+  whatsappTia?: string | null;
+  whatsappTio?: string | null;
+  rotuloTia?: string;
+  rotuloTio?: string;
+  nomeIgreja?: string;
+}) {
   const [nome, setNome] = useState("");
   const [pedido, setPedido] = useState("");
   const [contatoPastoral, setContatoPastoral] = useState(false);
@@ -51,8 +69,8 @@ export default function PrayerForm() {
 
   if (estado === "sucesso") {
     const botoesWhatsApp = [
-      { numero: whatsappOracao.whatsappTia, rotulo: whatsappOracao.rotuloTia },
-      { numero: whatsappOracao.whatsappTio, rotulo: whatsappOracao.rotuloTio },
+      { numero: whatsappTia, rotulo: rotuloTia },
+      { numero: whatsappTio, rotulo: rotuloTio },
     ].filter((b): b is { numero: string; rotulo: string } =>
       typeof b.numero === "string" && b.numero.trim() !== "",
     );
@@ -75,7 +93,7 @@ export default function PrayerForm() {
             </p>
             <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row">
               {botoesWhatsApp.map((botao) => (
-                <a key={botao.numero} href={linkWhatsApp(botao.numero, nome, pedido, contatoPastoral)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-emerald-600 px-6 py-3 font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-700">
+                <a key={botao.numero} href={linkWhatsApp(botao.numero, nome, pedido, contatoPastoral, nomeIgreja)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-emerald-600 px-6 py-3 font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-700">
                   {botao.rotulo}
                 </a>
               ))}

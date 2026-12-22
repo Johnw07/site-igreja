@@ -12,6 +12,9 @@ import type { NextConfig } from "next";
  *    recursos de domínios externos e plugins.
  *  - frame-ancestors 'none' + X-Frame-Options DENY: ninguém
  *    pode embutir o site num iframe (proteção anti-clickjacking).
+ *  - img-src libera *.public.blob.vercel-storage.com para as
+ *    fotos da galeria enviadas pelo painel.
+ *  - frame-src https://www.google.com permite o mapa.
  *  - X-Content-Type-Options nosniff: navegador não "adivinha"
  *    o tipo dos arquivos.
  *  - Referrer-Policy: não vaza a URL completa para outros sites.
@@ -28,9 +31,11 @@ const headersSeguranca = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
       "font-src 'self' data:",
       "connect-src 'self'",
+      "manifest-src 'self'",
+      "worker-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -54,6 +59,11 @@ const headersSeguranca = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+    ],
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -67,6 +77,14 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: headersSeguranca,
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
       },
     ];
   },

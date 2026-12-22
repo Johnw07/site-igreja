@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { galeria, type FotoGaleria } from "@/data/site";
+import { galeria as galeriaExemplo, type FotoGaleria } from "@/data/site";
+import type { FotoPainel } from "@/lib/db";
 
 const degradês: Record<FotoGaleria["tom"], string> = {
   ceu: "from-sky-300 via-sky-400 to-sky-600",
@@ -18,7 +19,15 @@ function Ilustracao({ tom }: { tom: FotoGaleria["tom"] }) {
   );
 }
 
-export default function Galeria() {
+export default function Galeria({ fotosBanco = [] }: { fotosBanco?: FotoPainel[] }) {
+  const galeria: FotoGaleria[] =
+    fotosBanco.length > 0
+      ? fotosBanco.map((foto) => ({
+          src: foto.url,
+          legenda: foto.legenda || "Foto da nossa comunidade",
+          tom: "ceu",
+        }))
+      : galeriaExemplo;
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
       {galeria.map((foto, indice) => (

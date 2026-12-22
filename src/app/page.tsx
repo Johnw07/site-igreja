@@ -8,8 +8,13 @@ import Agenda from "@/components/Agenda";
 import Galeria from "@/components/Galeria";
 import VersiculoDoDia from "@/components/VersiculoDoDia";
 import CompartilharWhatsApp from "@/components/CompartilharWhatsApp";
-import { listarTestemunhosAprovados } from "@/lib/db";
-import { contato, navegacao, primeiraVez, site, testemunhosExemplo } from "@/data/site";
+import {
+  listarEventosPublicos,
+  listarFotosPublicas,
+  listarTestemunhosAprovados,
+} from "@/lib/db";
+import { formatarTelefone, lerConfiguracoes } from "@/lib/configuracoes";
+import { navegacao, primeiraVez, site, testemunhosExemplo } from "@/data/site";
 
 export const revalidate = 60;
 
@@ -30,24 +35,42 @@ function TituloSecao({ selo, titulo, texto }: { selo: string; titulo: string; te
 }
 
 export default async function Home() {
-  const aprovados = await listarTestemunhosAprovados();
+  const [config, aprovados, eventosBanco, fotosBanco] = await Promise.all([
+    lerConfiguracoes(),
+    listarTestemunhosAprovados(),
+    listarEventosPublicos(),
+    listarFotosPublicas(),
+  ]);
   const testemunhos = aprovados.length > 0 ? aprovados : testemunhosExemplo;
-  const mapsUrl = contato.endereco ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contato.endereco)}` : null;
-  const mapaEmbedUrl = contato.endereco ? `https://www.google.com/maps?q=${encodeURIComponent(contato.endereco)}&output=embed` : null;
-  const rotaUrl = (modo: string) => contato.endereco ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(contato.endereco)}&travelmode=${modo}` : null;
-  const whatsappUrl = contato.whatsapp ? `https://wa.me/55${contato.whatsapp.replace(/\D/g, "")}` : null;
+  const endereco = config.endereco;
+  const mapsUrl = endereco
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`
+    : null;
+  const mapaEmbedUrl = endereco
+    ? `https://www.google.com/maps?q=${encodeURIComponent(endereco)}&output=embed`
+    : null;
+  const rotaUrl = (modo: string) =>
+    endereco
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(endereco)}&travelmode=${modo}`
+      : null;
+  const whatsappUrl = config.whatsappContato
+    ? `https://wa.me/${config.whatsappContato}`
+    : null;
+  const telefoneExibicao =
+    config.telefoneExibicao ??
+    (config.whatsappContato ? formatarTelefone(config.whatsappContato) : null);
 
   return (
     <>
-      <Header />
+      <Header nome={config.nome} subtitulo={config.subtitulo} />
       <main>
         <section id="inicio" className="relative overflow-hidden bg-gradient-to-b from-sky-100 via-sky-50 to-white px-4 pb-20 pt-32 sm:px-6 sm:pt-40">
           <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-sky-200/50 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-40 h-80 w-80 rounded-full bg-cyan-100/70 blur-3xl" />
           <div className="animate-fade-up relative mx-auto max-w-4xl text-center">
-            <p className="mx-auto w-fit rounded-full bg-white px-5 py-2 text-sm font-bold text-sky-700 shadow-sm ring-1 ring-sky-100">{site.selo}</p>
+            <p className="mx-auto w-fit rounded-full bg-white px-5 py-2 text-sm font-bold text-sky-700 shadow-sm ring-1 ring-sky-100">{config.nome} • Portas Abertas</p>
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-sky-950 sm:text-6xl">
-              Bem-vindo ao <span className="bg-gradient-to-r from-sky-500 to-sky-700 bg-clip-text text-transparent">{site.nome}</span>
+              Bem-vindo ao <span className="bg-gradient-to-r from-sky-500 to-sky-700 bg-clip-text text-transparent">{config.nome}</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600 sm:text-xl">{site.descricao}</p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -59,15 +82,15 @@ export default async function Home() {
               <figcaption className="mt-3 text-sm font-extrabold uppercase tracking-[0.2em] text-sky-600">{site.versiculo.referencia}</figcaption>
             </figure>
             <VersiculoDoDia />
-            <div className="mt-8"><CompartilharWhatsApp rotulo="Convidar alguém pelo WhatsApp" /></div>
+            <div className="mt-8"><CompartilharWhatsApp rotulo="Convidar alguém pelo WhatsApp" cultos={config.cultos} nomeIgreja={config.nome} /></div>
           </div>
         </section>
 
         <section id="cultos" className="scroll-mt-24 px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-6xl">
             <TituloSecao selo="Encontros Semanais" titulo="Horários dos Cultos" texto="Será uma alegria receber você e sua família em qualquer um de nossos encontros." />
-            <Cultos />
-            <div className="mt-10 text-center"><CompartilharWhatsApp rotulo="Convidar para o próximo culto" /></div>
+            <Cultos cultos={config.cultos} />
+            <div className="mt-10 text-center"><CompartilharWhatsApp rotulo="Convidar para o próximo culto" cultos={config.cultos} nomeIgreja={config.nome} /></div>
           </div>
         </section>
 
@@ -105,7 +128,7 @@ export default async function Home() {
         <section id="agenda" className="scroll-mt-24 bg-sky-50 px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-6xl">
             <TituloSecao selo="Agenda" titulo="Próximos Encontros Especiais" texto="Guarde as datas: toque em “Adicionar ao calendário” para não perder nenhum encontro." />
-            <Agenda />
+            <Agenda eventosBanco={eventosBanco} nomeIgreja={config.nome} />
           </div>
         </section>
 
@@ -131,14 +154,14 @@ export default async function Home() {
         <section id="galeria" className="scroll-mt-24 bg-sky-50 px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-6xl">
             <TituloSecao selo="Galeria" titulo="Um pouquinho da nossa família" texto="Em breve, fotos reais dos nossos cultos e encontros. Por enquanto, sinta o clima: portas abertas e coração acolhedor." />
-            <Galeria />
+            <Galeria fotosBanco={fotosBanco} />
           </div>
         </section>
 
         <section id="oracao" className="scroll-mt-24 px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-3xl">
             <TituloSecao selo="Pedidos de Oração" titulo="Podemos orar por você?" texto="Compartilhe conosco o que está em seu coração. Você pode informar seu nome ou enviar de forma anônima — nossa igreja terá alegria em interceder por você." />
-            <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-100 ring-1 ring-sky-100 sm:p-9"><PrayerForm /></div>
+            <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-100 ring-1 ring-sky-100 sm:p-9"><PrayerForm whatsappTia={config.whatsappTia} whatsappTio={config.whatsappTio} rotuloTia={config.rotuloTia} rotuloTio={config.rotuloTio} nomeIgreja={config.nome} /></div>
             <Acompanhamento />
           </div>
         </section>
@@ -146,7 +169,7 @@ export default async function Home() {
         <section id="visitar" className="scroll-mt-24 px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-3xl">
             <TituloSecao selo="Quero Visitar" titulo="Avise que você vem, a gente te recebe pelo nome" texto="Deixe seu nome e WhatsApp e conte qual culto pretende visitar. Nossa liderança entra em contato só para te dar as boas-vindas — sem spam, prometido." />
-            <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-100 ring-1 ring-sky-100 sm:p-9"><VisitForm /></div>
+            <div className="rounded-3xl bg-white p-6 shadow-xl shadow-sky-100 ring-1 ring-sky-100 sm:p-9"><VisitForm cultos={config.cultos} whatsappTia={config.whatsappTia} whatsappTio={config.whatsappTio} rotuloTia={config.rotuloTia} rotuloTio={config.rotuloTio} nomeIgreja={config.nome} /></div>
           </div>
         </section>
 
@@ -156,28 +179,28 @@ export default async function Home() {
             <div className="grid gap-6 md:grid-cols-3">
               <article className="rounded-3xl bg-white p-7 shadow-lg shadow-sky-100 ring-1 ring-sky-100">
                 <h3 className="text-lg font-bold text-sky-950">📍 Endereço</h3>
-                <p className="mt-2 leading-relaxed text-slate-600">{contato.endereco ?? <><strong className="text-sky-800">Endereço em breve</strong><br />Espaço reservado para rua, número e bairro.</>}</p>
+                <p className="mt-2 leading-relaxed text-slate-600">{endereco ?? <><strong className="text-sky-800">Endereço em breve</strong><br />Espaço reservado para rua, número e bairro.</>}</p>
               </article>
               <article className="rounded-3xl bg-white p-7 shadow-lg shadow-sky-100 ring-1 ring-sky-100">
                 <h3 className="text-lg font-bold text-sky-950">💬 WhatsApp / Telefone</h3>
-                <p className="mt-2 leading-relaxed text-slate-600">{whatsappUrl && contato.telefoneExibicao ? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-sky-700 underline-offset-4 hover:underline">{contato.telefoneExibicao}</a> : <><strong className="text-sky-800">Contato em breve</strong><br />Canal direto para informações e acolhimento.</>}</p>
+                <p className="mt-2 leading-relaxed text-slate-600">{whatsappUrl && telefoneExibicao ? <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-sky-700 underline-offset-4 hover:underline">{telefoneExibicao}</a> : <><strong className="text-sky-800">Contato em breve</strong><br />Canal direto para informações e acolhimento.</>}</p>
               </article>
               <article className="rounded-3xl bg-white p-7 shadow-lg shadow-sky-100 ring-1 ring-sky-100">
                 <h3 className="text-lg font-bold text-sky-950">📱 Redes Sociais</h3>
-                {contato.instagram || contato.facebook ? (
+                {config.instagram || config.facebook ? (
                   <p className="mt-2 flex gap-4 font-bold text-sky-700">
-                    {contato.instagram && <a href={contato.instagram} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Instagram</a>}
-                    {contato.facebook && <a href={contato.facebook} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Facebook</a>}
+                    {config.instagram && <a href={config.instagram} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Instagram</a>}
+                    {config.facebook && <a href={config.facebook} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Facebook</a>}
                   </p>
                 ) : <p className="mt-2 leading-relaxed text-slate-600"><strong className="text-sky-800">Instagram e Facebook em breve</strong><br />Acompanhe avisos, palavras e fotos dos cultos.</p>}
               </article>
             </div>
             <div className="mt-6 rounded-3xl bg-white p-7 text-center shadow-lg shadow-sky-100 ring-1 ring-sky-100 sm:p-9">
               <h3 className="text-xl font-bold text-sky-950">Como Chegar</h3>
-              <p className="mx-auto mt-2 max-w-xl leading-relaxed text-slate-600">{contato.endereco ? `Estamos em ${contato.endereco}. Toque no botão para traçar a rota até nós.` : "Endereço em breve. O mapa interativo e a rota serão ativados assim que a localização for confirmada."}</p>
+              <p className="mx-auto mt-2 max-w-xl leading-relaxed text-slate-600">{endereco ? `Estamos em ${endereco}. Toque no botão para traçar a rota até nós.` : "Endereço em breve. O mapa interativo e a rota serão ativados assim que a localização for confirmada."}</p>
               {mapaEmbedUrl && (
                 <div className="mx-auto mt-6 max-w-3xl overflow-hidden rounded-3xl ring-1 ring-sky-100">
-                  <iframe title={`Mapa: ${contato.endereco}`} src={mapaEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-80 w-full border-0" />
+                  <iframe title={`Mapa: ${endereco}`} src={mapaEmbedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-80 w-full border-0" />
                 </div>
               )}
               {mapsUrl ? (
@@ -195,12 +218,13 @@ export default async function Home() {
 
       <footer className="bg-sky-950 px-4 py-12 text-sky-100 sm:px-6">
         <div className="mx-auto max-w-6xl text-center">
-          <p className="text-xl font-extrabold text-white">{site.nome}</p>
-          <p className="mt-1 text-sm text-sky-300">{site.subtitulo}</p>
+          <p className="text-xl font-extrabold text-white">{config.nome}</p>
+          <p className="mt-1 text-sm text-sky-300">{config.subtitulo}</p>
           <nav aria-label="Links do rodapé" className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2">
             {navegacao.map((item) => <a key={item.href} href={item.href} className="font-semibold transition hover:text-white">{item.rotulo}</a>)}
           </nav>
-          <p className="mt-8 border-t border-sky-900 pt-6 text-sm text-sky-400">© 2026 {site.nome}. Todos os direitos reservados.</p>
+          <p className="mt-8 border-t border-sky-900 pt-6 text-sm text-sky-400">© 2026 {config.nome}. Todos os direitos reservados.</p>
+          <p className="mt-3 text-xs text-sky-500"><a href="/lideranca" className="transition hover:text-sky-200">Área da liderança</a></p>
         </div>
       </footer>
     </>

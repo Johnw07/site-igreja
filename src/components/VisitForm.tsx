@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { cultos, whatsappOracao } from "@/data/site";
+import { site, type Culto } from "@/data/site";
 import Honeypot from "@/components/Honeypot";
 
 type Estado = "idle" | "enviando" | "sucesso" | "erro";
 
-function rotuloCulto(id: string): string {
+function rotuloCulto(cultos: Culto[], id: string): string {
   if (id === "ainda-nao-sei") return "Ainda não sei qual culto";
   const culto = cultos.find((c) => c.id === id);
   if (!culto) return id;
@@ -15,7 +15,21 @@ function rotuloCulto(id: string): string {
   return `${culto.dia} às ${h}h${m} — ${culto.titulo}`;
 }
 
-export default function VisitForm() {
+export default function VisitForm({
+  cultos,
+  whatsappTia,
+  whatsappTio,
+  rotuloTia,
+  rotuloTio,
+  nomeIgreja = site.nome,
+}: {
+  cultos: Culto[];
+  whatsappTia: string | null;
+  whatsappTio: string | null;
+  rotuloTia: string;
+  rotuloTio: string;
+  nomeIgreja?: string;
+}) {
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [culto, setCulto] = useState(cultos[0]?.id ?? "ainda-nao-sei");
@@ -56,13 +70,13 @@ export default function VisitForm() {
 
   if (estado === "sucesso") {
     const textoWhatsApp = encodeURIComponent([
-      `Olá! Meu nome é ${nome.trim()} e quero visitar o Ministério Boas Novas. 🙏`,
-      `Pretendo ir: ${rotuloCulto(culto)}.`,
+      `Olá! Meu nome é ${nome.trim()} e quero visitar o ${nomeIgreja}. 🙏`,
+      `Pretendo ir: ${rotuloCulto(cultos, culto)}.`,
       ...(mensagem.trim() ? ["", mensagem.trim()] : []),
     ].join("\n"));
     const botoes = [
-      { numero: whatsappOracao.whatsappTia, rotulo: whatsappOracao.rotuloTia },
-      { numero: whatsappOracao.whatsappTio, rotulo: whatsappOracao.rotuloTio },
+      { numero: whatsappTia, rotulo: rotuloTia },
+      { numero: whatsappTio, rotulo: rotuloTio },
     ].filter((b): b is { numero: string; rotulo: string } =>
       typeof b.numero === "string" && b.numero.trim() !== "",
     );
@@ -70,7 +84,7 @@ export default function VisitForm() {
       <div role="status" className="rounded-3xl bg-sky-50 p-8 text-center ring-1 ring-sky-100">
         <p className="text-2xl font-extrabold text-sky-950">Que alegria, {nome.trim().split(" ")[0]}! 🎉</p>
         <p className="mx-auto mt-3 max-w-md leading-relaxed text-slate-600">
-          Recebemos o seu aviso de visita ({rotuloCulto(culto)}). Será uma alegria receber você pelo nome. Venha como você é!
+          Recebemos o seu aviso de visita ({rotuloCulto(cultos, culto)}). Será uma alegria receber você pelo nome. Venha como você é!
         </p>
         {botoes.length > 0 && (
           <div className="mt-6">
@@ -107,7 +121,7 @@ export default function VisitForm() {
       <div>
         <label htmlFor="visita-culto" className="mb-1.5 block font-bold text-sky-950">Qual culto você pretende visitar?</label>
         <select id="visita-culto" value={culto} onChange={(e) => setCulto(e.target.value)} className={campoClasse}>
-          {cultos.map((c) => <option key={c.id} value={c.id}>{rotuloCulto(c.id)}</option>)}
+          {cultos.map((c) => <option key={c.id} value={c.id}>{rotuloCulto(cultos, c.id)}</option>)}
           <option value="ainda-nao-sei">Ainda não sei</option>
         </select>
       </div>

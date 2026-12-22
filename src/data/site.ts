@@ -25,6 +25,16 @@ export const site = {
   },
 } as const;
 
+export const DIAS_SEMANA = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+] as const;
+
 export type Culto = {
   id: string;
   dia: string;
@@ -68,7 +78,7 @@ export const whatsappOracao: {
   rotuloTio: "Enviar também pelo WhatsApp",
 };
 
-export const urlSite = "https://site-igreja-livid.vercel.app";
+export const urlSite = "https://ministerio-boas-novas.vercel.app";
 
 export type EventoAgenda = {
   id: string;
