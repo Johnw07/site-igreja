@@ -8,6 +8,10 @@ html {
   color-scheme: light;
 }
 
+html.fonte-grande {
+  font-size: 118.75%;
+}
+
 body {
   background-color: #ffffff;
   color: #0f2a43;

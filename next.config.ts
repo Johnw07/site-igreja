@@ -35,6 +35,7 @@ const headersSeguranca = [
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'none'",
+      "frame-src https://www.google.com",
       "upgrade-insecure-requests",
     ].join("; "),
   },

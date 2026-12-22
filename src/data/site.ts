@@ -25,14 +25,6 @@ export const site = {
   },
 } as const;
 
-/**
- * Horários dos cultos.
- * ⚠️ ATENÇÃO: estes horários vieram do protótipo e ainda serão
- * corrigidos. Para mudar, edite `diaSemana`, `hora` e `minuto`.
- * diaSemana: 0 = domingo, 1 = segunda, 2 = terça, 3 = quarta,
- *            4 = quinta, 5 = sexta, 6 = sábado.
- * O destaque "Próximo Culto" é calculado automaticamente.
- */
 export type Culto = {
   id: string;
   dia: string;
@@ -45,50 +37,11 @@ export type Culto = {
 };
 
 export const cultos: Culto[] = [
-  {
-    id: "quarta",
-    dia: "Quarta-feira",
-    diaSemana: 3,
-    hora: 10,
-    minuto: 0,
-    titulo: "Culto da Manhã",
-    descricao:
-      "Um tempo de paz, oração e reflexão na Palavra para fortalecer a sua semana.",
-    detalhe: "Encontro matinal aberto a todos",
-  },
-  {
-    id: "quinta",
-    dia: "Quinta-feira",
-    diaSemana: 4,
-    hora: 19,
-    minuto: 0,
-    titulo: "Culto de Quinta",
-    descricao:
-      "Encontro à noite para buscar a Deus, estudar a Bíblia e estar em comunhão.",
-    detalhe: "Palavra e oração no meio da semana",
-  },
-  {
-    id: "domingo",
-    dia: "Domingo",
-    diaSemana: 0,
-    hora: 17,
-    minuto: 0,
-    titulo: "Culto de Domingo",
-    descricao:
-      "Nosso encontro semanal de celebração, louvor e gratidão em família.",
-    detalhe: "Celebração para toda a família",
-  },
+  { id: "quarta", dia: "Quarta-feira", diaSemana: 3, hora: 10, minuto: 0, titulo: "Culto da Manhã", descricao: "Um tempo de paz, oração e reflexão na Palavra para fortalecer a sua semana.", detalhe: "Encontro matinal aberto a todos" },
+  { id: "quinta", dia: "Quinta-feira", diaSemana: 4, hora: 19, minuto: 0, titulo: "Culto de Quinta", descricao: "Encontro à noite para buscar a Deus, estudar a Bíblia e estar em comunhão.", detalhe: "Palavra e oração no meio da semana" },
+  { id: "domingo", dia: "Domingo", diaSemana: 0, hora: 17, minuto: 0, titulo: "Culto de Domingo", descricao: "Nosso encontro semanal de celebração, louvor e gratidão em família.", detalhe: "Celebração para toda a família" },
 ];
 
-/**
- * Endereço e contatos.
- * Enquanto estiverem `null`, o site mostra "em breve" e o botão
- * do Google Maps fica desabilitado. Preencha quando tiver os dados:
- *  - endereco: "Rua Exemplo, 123 — Bairro, Cidade/UF"
- *  - whatsapp: só números com DDD, ex.: "21999999999"
- *  - telefoneExibicao: como aparece na tela, ex.: "(21) 99999-9999"
- *  - instagram / facebook: URL completa do perfil
- */
 export const contato: {
   endereco: string | null;
   whatsapp: string | null;
@@ -103,26 +56,6 @@ export const contato: {
   facebook: null,
 };
 
-/**
- * WhatsApp pessoal da tia e do tio — pedidos de oração.
- *
- * Depois que o visitante envia um pedido pelo formulário, o site
- * mostra botões "Enviar também pelo WhatsApp" que abrem o
- * WhatsApp do visitante com a mensagem já preenchida, pronta
- * para ele apertar "enviar" (grátis, sem API). O pedido só vai
- * para o WhatsApp se o visitante clicar — nada é enviado
- * automaticamente. Envio 100% automático exigiria a WhatsApp
- * Business API oficial (Meta/Twilio), com custo e aprovação:
- * evolução futura, documentada no README.
- *
- * Para ativar, preencha os números SÓ com dígitos, com DDI (55)
- * e DDD. EXEMPLO FICTÍCIO (não é um número real):
- *   whatsappTia: "5521999999999"
- *
- * Enquanto estiverem `null`, nenhum botão aparece e a
- * experiência do visitante não muda. Os rótulos dos botões
- * também são editáveis aqui.
- */
 export const whatsappOracao: {
   whatsappTia: string | null;
   whatsappTio: string | null;
@@ -135,10 +68,66 @@ export const whatsappOracao: {
   rotuloTio: "Enviar também pelo WhatsApp",
 };
 
+export const urlSite = "https://site-igreja-livid.vercel.app";
+
+export type EventoAgenda = {
+  id: string;
+  titulo: string;
+  descricao: string;
+  diaSemana: number;
+  semanaDoMes: number;
+  hora: number;
+  minuto: number;
+  duracaoMinutos: number;
+};
+
+export const eventos: EventoAgenda[] = [
+  { id: "santa-ceia", titulo: "Santa Ceia (exemplo)", descricao: "EXEMPLO — ajuste para a data real. Um momento de comunhão e gratidão em família.", diaSemana: 0, semanaDoMes: 1, hora: 17, minuto: 0, duracaoMinutos: 120 },
+  { id: "vigilia", titulo: "Vigília de Oração (exemplo)", descricao: "EXEMPLO — ajuste para a data real. Uma noite de oração, louvor e busca a Deus.", diaSemana: 5, semanaDoMes: -1, hora: 22, minuto: 0, duracaoMinutos: 180 },
+  { id: "culto-jovens", titulo: "Culto de Jovens (exemplo)", descricao: "EXEMPLO — ajuste para a data real. Encontro da juventude com louvor e Palavra.", diaSemana: 6, semanaDoMes: 2, hora: 19, minuto: 0, duracaoMinutos: 120 },
+];
+
+export type Testemunho = { nome: string; texto: string };
+
+export const testemunhosExemplo: Testemunho[] = [
+  { nome: "Exemplo — troque pelo real", texto: "Este é um texto de exemplo do mural de testemunhos. Quando a igreja tiver testemunhos reais, com autorização de quem contou, eles entram aqui." },
+  { nome: "Exemplo — troque pelo real", texto: "Outro exemplo: aqui pode entrar a história de alguém que foi acolhido pela comunidade, uma oração atendida ou um agradecimento a Deus." },
+  { nome: "Exemplo — troque pelo real", texto: "Terceiro exemplo do mural. Testemunhos enviados pelo site só aparecem depois que a liderança aprova na área da liderança." },
+];
+
+export type FotoGaleria = {
+  src: string | null;
+  legenda: string;
+  tom: "ceu" | "amanhecer" | "entardecer" | "noite";
+};
+
+export const galeria: FotoGaleria[] = [
+  { src: null, legenda: "Foto do culto — em breve", tom: "ceu" },
+  { src: null, legenda: "Foto da comunidade — em breve", tom: "amanhecer" },
+  { src: null, legenda: "Foto de evento — em breve", tom: "entardecer" },
+  { src: null, legenda: "Foto de oração — em breve", tom: "noite" },
+  { src: null, legenda: "Foto da família da igreja — em breve", tom: "amanhecer" },
+  { src: null, legenda: "Foto do bairro — em breve", tom: "ceu" },
+];
+
+export const primeiraVez = [
+  { titulo: "O que esperar?", texto: "Um encontro simples e acolhedor: louvor, oração e uma mensagem da Bíblia em linguagem clara. Você pode só observar, sem nenhuma obrigação de participar ou falar." },
+  { titulo: "Quanto tempo dura?", texto: "Em geral, um culto dura cerca de uma hora e meia. Chegue alguns minutos antes para se acomodar com calma — e fique à vontade para sair quando precisar." },
+  { titulo: "Posso levar crianças?", texto: "Pode e deve! Crianças são muito bem-vindas. Venha com toda a família, do jeitinho que vocês são." },
+  { titulo: "Que roupa uso?", texto: "Venha como você se sente confortável. Aqui ninguém repara na roupa de ninguém — o importante é você estar aqui." },
+  { titulo: "Onde eu sento?", texto: "Onde quiser. Se preferir, sente mais ao fundo nas primeiras vezes. Alguém da nossa equipe terá alegria em te receber e mostrar o lugar." },
+  { titulo: "Preciso avisar que vou?", texto: "Não precisa, as portas estão abertas. Mas se quiser, use o formulário “Quero visitar” aqui do site: a gente te recebe pelo nome." },
+] as const;
+
 export const navegacao = [
   { rotulo: "Início", href: "#inicio" },
   { rotulo: "Cultos", href: "#cultos" },
   { rotulo: "Sobre Nós", href: "#sobre" },
+  { rotulo: "Primeira Vez", href: "#primeira-vez" },
+  { rotulo: "Agenda", href: "#agenda" },
+  { rotulo: "Testemunhos", href: "#testemunhos" },
+  { rotulo: "Galeria", href: "#galeria" },
   { rotulo: "Oração", href: "#oracao" },
+  { rotulo: "Quero Visitar", href: "#visitar" },
   { rotulo: "Contato e Localização", href: "#contato" },
 ] as const;
