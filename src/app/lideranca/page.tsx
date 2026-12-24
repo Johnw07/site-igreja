@@ -14,10 +14,21 @@ import { blobConfigurado } from "@/lib/fotos";
 import { site } from "@/data/site";
 import { LoginLideranca, SairLideranca } from "./LiderancaClient";
 import PainelClient from "./PainelClient";
+import InstalarLideranca from "@/components/InstalarLideranca";
 
 export const metadata: Metadata = {
   title: "Área da Liderança",
   robots: { index: false, follow: false },
+  // Aplicativo instalável SÓ do painel (PWA da liderança):
+  // manifesto próprio, abrindo direto em /lideranca. O
+  // manifesto do site público continua valendo nas outras
+  // páginas.
+  manifest: "/lideranca/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Liderança",
+    statusBarStyle: "default",
+  },
 };
 
 export const dynamic = "force-dynamic";
@@ -65,6 +76,9 @@ export default async function Lideranca() {
             <LoginLideranca />
           </div>
         )}
+
+        {ativa && <InstalarLideranca />}
+
         {logado && <ConteudoPainel />}
         <p className="mt-10 text-center">
           <Link href="/" className="font-bold text-sky-700 underline-offset-4 hover:underline">
